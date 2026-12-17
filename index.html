@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="lv">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Biroja Rūķu Medības — Valmieras novada pašvaldība</title>
+  <style>
+    :root {
+      --bg1: #0b132b;
+      --bg2: #1c2541;
+      --card: rgba(255, 255, 255, 0.08);
+      --border: rgba(255, 255, 255, 0.16);
+      --gold: #fbbf24;
+      --red: #dc2626;
+      --green: #16a34a;
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--text);
+      background: radial-gradient(circle at top, #1e293b 0%, var(--bg1) 70%);
+      overflow-x: hidden;
+    }
+
+    canvas#snow, canvas#confetti {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+    }
+    canvas#confetti {
+      z-index: 50;
+    }
+
+    .app {
+      position: relative;
+      z-index: 2;
+      max-width: 460px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      padding: 14px 14px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .screen {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      width: 100%;
+    }
+    .screen.active {
+      display: flex;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 20px;
+      padding: 16px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.32);
+    }
+
+    .org-pill {
+      display: inline-block;
+      margin: 0 auto;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(251, 191, 36, 0.14);
+      border: 1px solid rgba(251, 191, 36, 0.38);
+      color: #fde68a;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      text-align: center;
+      line-height: 1.3;
+    }
+
+    h1 {
+      margin: 8px 0 4px;
+      font-size: 26px;
+      text-align: center;
+      letter-spacing: -0.3px;
+    }
+
+    .subtitle {
+      margin: 0;
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    .section-head.good { color: #fde68a; }
+    .section-head.bad { color: #fca5a5; }
+
+    .preview-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px 8px;
+    }
+
+    .preview-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      padding: 12px 4px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .bad-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .bad-card {
+      background: rgba(220, 38, 38, 0.12);
+      border: 1px solid rgba(248, 113, 113, 0.28);
+      border-radius: 14px;
+      padding: 10px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .avatar-wrap {
+      position: relative;
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      border: 2.5px solid #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: visible;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+
+    .avatar-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+    }
+
+    .avatar-inner img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .santa-hat {
+      position: absolute;
+      top: -15px;
+      left: 50%;
+      transform: translateX(-50%) rotate(-8deg);
+      width: 44px;
+      height: 28px;
+      pointer-events: none;
+      z-index: 4;
+      filter: drop-shadow(0 2px 3px rgba(0,0,0,0.45));
+    }
+
+    .preview-name {
+      font-size: 11px;
+      font-weight: 700;
+      text-align: center;
+      color: #f8fafc;
+      line-height: 1.15;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .btn {
+      width: 100%;
+      border: none;
+      border-radius: 16px;
+      padding: 14px 16px;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary {
+      background: linear-gradient(135deg, #fbbf24 0%, #ef4444 100%);
+      color: #fff;
+      box-shadow: 0 8px 22px rgba(239, 68, 68, 0.35);
+    }
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #f8fafc;
+      font-size: 14px;
+      padding: 12px 14px;
+    }
+
+    /* Gameplay */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .title-mini h2 {
+      margin: 0;
+      font-size: 18px;
+    }
+    .title-mini p {
+      margin: 2px 0 0;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .icon-btns {
+      display: flex;
+      gap: 8px;
+    }
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(255,255,255,0.1);
+      color: #fff;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .hud {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .hud-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 6px;
+      text-align: center;
+    }
+    .hud-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+    .hud-val {
+      font-size: 24px;
+      font-weight: 900;
+      margin-top: 2px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 8px 0;
+    }
+
+    .hole {
+      position: relative;
+      aspect-ratio: 1 / 1.06;
+      border-radius: 18px;
+      background: radial-gradient(circle at 50% 35%, rgba(255,255,255,0.09), rgba(15,23,42,0.85) 75%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+      cursor: pointer;
+      box-shadow: inset 0 8px 18px rgba(0, 0, 0, 0.45);
+    }
+
+    .box-front {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 18%;
+      background: linear-gradient(180deg, #dc2626 0%, #991b1b 100%);
+      border-top: 3px solid #fbbf24;
+      z-index: 6;
+      pointer-events: none;
+    }
+    .box-front::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 14px;
+      transform: translateX(-50%);
+      background: linear-gradient(90deg, #f59e0b, #fde68a, #f59e0b);
+    }
+
+    .pop-item {
+      position: absolute;
+      left: 50%;
+      bottom: 10%;
+      transform: translate(-50%, 115%) scale(0.75);
+      opacity: 0;
+      z-index: 4;
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.12s ease;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 88%;
+      height: 82%;
+    }
+    .hole.up .pop-item {
+      transform: translate(-50%, -4%) scale(1);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .pop-avatar {
+      position: relative;
+      width: 82px;
+      height: 82px;
+      max-width: 100%;
+      max-height: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 50%;
+      border: 3px solid #ffffff;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .pop-avatar.bad {
+      border-color: #f87171;
+      box-shadow: 0 8px 20px rgba(220, 38, 38, 0.55);
+    }
+    .pop-avatar-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 42px;
+    }
+    .pop-avatar-inner img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .pop-hat {
+      position: absolute;
+      top: -18px;
+      left: 50%;
+      transform: translateX(-50%) rotate(-8deg);
+      width: 58px;
+      height: 36px;
+      pointer-events: none;
+      z-index: 5;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.45));
+    }
+
+    .float-text {
+      position: absolute;
+      left: 50%;
+      top: 16%;
+      transform: translate(-50%, 0);
+      font-size: 22px;
+      font-weight: 900;
+      z-index: 12;
+      pointer-events: none;
+      animation: floatUp 0.65s ease-out forwards;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+    }
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translate(-50%, 6px) scale(0.9); }
+      100% { opacity: 0; transform: translate(-50%, -34px) scale(1.15); }
+    }
+
+    .badge {
+      margin: 6px auto 0;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+      text-transform: uppercase;
+      text-align: center;
+      line-height: 1.35;
+      white-space: normal;
+      max-width: 100%;
+    }
+
+    /* End Screen & Leaderboard */
+    .final-score {
+      font-size: 56px;
+      font-weight: 900;
+      text-align: center;
+      color: var(--gold);
+      line-height: 1;
+      margin: 6px 0;
+    }
+    .rank-title {
+      text-align: center;
+      font-size: 16px;
+      font-weight: 800;
+      margin-bottom: 10px;
+    }
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .stat-pill {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 12px;
+      padding: 10px;
+      text-align: center;
+    }
+    .stat-pill small { display: block; color: var(--muted); font-size: 11px; }
+    .stat-pill strong { font-size: 18px; }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 13px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.24);
+      background: rgba(15, 23, 42, 0.7);
+      color: #fff;
+      font-size: 15px;
+      outline: none;
+      margin-bottom: 10px;
+    }
+    input[type="text"]::placeholder { color: #94a3b8; }
+
+    .lb-status {
+      text-align: center;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .lb-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 330px;
+      overflow-y: auto;
+    }
+    .lb-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 12px;
+      border-radius: 12px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.09);
+      font-size: 14px;
+    }
+    .lb-row.top1 { background: rgba(251, 191, 36, 0.16); border-color: rgba(251, 191, 36, 0.4); }
+    .lb-row.top2 { background: rgba(203, 213, 225, 0.14); border-color: rgba(203, 213, 225, 0.35); }
+    .lb-row.top3 { background: rgba(217, 119, 6, 0.16); border-color: rgba(217, 119, 6, 0.4); }
+    .lb-left { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+    .lb-score { font-weight: 900; color: var(--gold); }
+  </style>
+</head>
+<body>
+  <canvas id="snow"></canvas>
+  <canvas id="confetti"></canvas>
+
+  <div class="app">
+    <!-- START SCREEN -->
+    <section id="startScreen" class="screen active">
+      <div class="card" style="text-align:center; padding: 14px 16px;">
+        <div class="org-pill">Valmieras novada pašvaldība · Attīstības nodaļa</div>
+        <h1>🎄 Biroja Rūķu Medības</h1>
+        <p class="subtitle">Ķer kolēģus 30 sekundēs un izvairies no svētku sabojātājiem!</p>
+      </div>
+
+      <div class="card" style="padding: 12px;">
+        <div class="section-head good">
+          <span>🎁 Ķer šos! (+10 p.)</span>
+          <span>9 kolēģi</span>
+        </div>
+        <div id="goodPreview" class="preview-grid"></div>
+      </div>
+
+      <div class="card" style="padding: 12px; background: rgba(127, 29, 29, 0.25); border-color: rgba(248, 113, 113, 0.3);">
+        <div class="section-head bad">
+          <span>⚠️ Izvairies! (-15 p.)</span>
+          <span>Sliktie tēli</span>
+        </div>
+        <div id="badPreview" class="bad-grid"></div>
+      </div>
+
+      <button class="btn btn-primary" onclick="startGame()">🎄 Sākt spēli</button>
+      <button class="btn btn-secondary" onclick="showLeaderboard()">🏆 Rekordu tabula</button>
+    </section>
+
+    <!-- GAME SCREEN -->
+    <section id="gameScreen" class="screen">
+      <div class="top-bar">
+        <div class="title-mini">
+          <h2>🎄 Biroja Rūķu Medības</h2>
+          <p>Ziemassvētku ballītes mini-spēle</p>
+        </div>
+        <div class="icon-btns">
+          <button class="icon-btn" id="soundBtn" onclick="toggleSound()" title="Skaņa">🔊</button>
+          <button class="icon-btn" onclick="goHome()" title="Uz sākumu">🏠</button>
+        </div>
+      </div>
+
+      <div class="hud">
+        <div class="hud-box">
+          <div class="hud-label">Laiks</div>
+          <div class="hud-val" id="timeVal">30</div>
+        </div>
+        <div class="hud-box">
+          <div class="hud-label">Punkti</div>
+          <div class="hud-val" id="scoreVal">0</div>
+        </div>
+        <div class="hud-box">
+          <div class="hud-label">Sērija</div>
+          <div class="hud-val" id="comboVal">0</div>
+        </div>
+      </div>
+
+      <div class="grid" id="grid"></div>
+
+      <div class="badge">Valmieras novada pašvaldība · Attīstības nodaļa</div>
+    </section>
+
+    <!-- END SCREEN -->
+    <section id="endScreen" class="screen">
+      <div class="card" style="text-align:center;">
+        <div class="org-pill">Valmieras novada pašvaldība · Attīstības nodaļa</div>
+        <h1 style="margin-top:10px;">Spēle beigusies! 🎉</h1>
+        <div class="final-score" id="finalScore">0</div>
+        <div class="rank-title" id="rankTitle">Svētku Rūķis</div>
+
+        <div class="stats-row">
+          <div class="stat-pill">
+            <small>Noķertie kolēģi</small>
+            <strong id="caughtCount">0</strong>
+          </div>
+          <div class="stat-pill">
+            <small>Labākā sērija</small>
+            <strong id="bestCombo">0</strong>
+          </div>
+        </div>
+
+        <input type="text" id="playerName" maxlength="20" placeholder="Tavs vārds rekordu tabulai" />
+        <button class="btn btn-primary" id="saveBtn" onclick="saveScore()">💾 Saglabāt rekordu</button>
+      </div>
+
+      <button class="btn btn-secondary" onclick="showLeaderboard()">🏆 Skatīt rekordu tabulu</button>
+      <button class="btn btn-secondary" onclick="startGame()">🔁 Spēlēt vēlreiz</button>
+      <button class="btn btn-secondary" onclick="goHome()">🏠 Uz sākuma ekrānu</button>
+    </section>
+
+    <!-- LEADERBOARD SCREEN -->
+    <section id="lbScreen" class="screen">
+      <div class="card">
+        <div style="text-align:center; margin-bottom: 10px;">
+          <div class="org-pill">Valmieras novada pašvaldība · Attīstības nodaļa</div>
+          <h1 style="margin-top:8px;">🏆 Top 10 Rekordi</h1>
+        </div>
+        <div class="lb-status" id="lbStatus">Ielādē rezultātus...</div>
+        <div class="lb-list" id="lbList"></div>
+      </div>
+
+      <button class="btn btn-primary" onclick="startGame()">🎄 Spēlēt vēlreiz</button>
+      <button class="btn btn-secondary" onclick="goHome()">🏠 Uz sākuma ekrānu</button>
+    </section>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. KOLĒĢU SARAKSTS (Šeit nomaini vārdus un pievieno savu bilžu nosaukumus)
+    // =========================================================================
+    const KOLEGI = [
+      { name: "Kolēģis 1", img: "kolegis1.jpg", emoji: "👨‍💼", bg: "#2563eb" },
+      { name: "Kolēģis 2", img: "kolegis2.jpg", emoji: "👩‍💼", bg: "#db2777" },
+      { name: "Kolēģis 3", img: "kolegis3.jpg", emoji: "🧑‍💻", bg: "#059669" },
+      { name: "Kolēģis 4", img: "kolegis4.jpg", emoji: "👨‍🎓", bg: "#7c3aed" },
+      { name: "Kolēģis 5", img: "kolegis5.jpg", emoji: "👩‍🔬", bg: "#0891b2" },
+      { name: "Kolēģis 6", img: "kolegis6.jpg", emoji: "👷", bg: "#ea580c" },
+      { name: "Kolēģis 7", img: "kolegis7.jpg", emoji: "🧔", bg: "#ca8a04" },
+      { name: "Kolēģis 8", img: "kolegis8.jpg", emoji: "👱‍♀️", bg: "#e11d48" },
+      { name: "Kolēģis 9", img: "kolegis9.jpg", emoji: "🧑‍🎄", bg: "#dc2626" }
+    ];
+
+    // Iebūvētie SVG sliktajiem tēliem (droši iekodēti)
+    const GRINCH_SVG = "data:image/svg+xml;utf8," + encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">' +
+      '<rect width="100" height="100" fill="#14532d"/>' +
+      '<circle cx="50" cy="58" r="32" fill="#22c55e"/>' +
+      '<ellipse cx="38" cy="52" rx="6" ry="5" fill="#fde047"/>' +
+      '<ellipse cx="62" cy="52" rx="6" ry="5" fill="#fde047"/>' +
+      '<circle cx="38" cy="52" r="2.5" fill="#111"/>' +
+      '<circle cx="62" cy="52" r="2.5" fill="#111"/>' +
+      '<path d="M29 44 L45 49" stroke="#14532d" stroke-width="4" stroke-linecap="round"/>' +
+      '<path d="M71 44 L55 49" stroke="#14532d" stroke-width="4" stroke-linecap="round"/>' +
+      '<path d="M32 69 Q50 82 68 67" stroke="#052e16" stroke-width="4" fill="none" stroke-linecap="round"/>' +
+      '<path d="M22 36 Q50 8 78 36 Z" fill="#dc2626"/>' +
+      '<rect x="20" y="33" width="60" height="10" rx="5" fill="#f8fafc"/>' +
+      '<circle cx="78" cy="18" r="8" fill="#f8fafc"/>' +
+      '</svg>'
+    );
+
+    const BOMB_SVG = "data:image/svg+xml;utf8," + encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">' +
+      '<rect width="100" height="100" fill="#450a0a"/>' +
+      '<polygon points="50,4 61,28 88,18 76,43 96,55 72,66 80,92 55,77 45,96 34,74 10,84 22,58 4,44 28,36 20,10 43,25" fill="#f97316"/>' +
+      '<polygon points="50,16 58,34 78,28 68,46 84,54 64,62 69,80 51,69 44,82 36,66 19,72 28,53 16,44 33,38 28,20 45,32" fill="#facc15"/>' +
+      '<circle cx="50" cy="56" r="24" fill="#18181b"/>' +
+      '<circle cx="42" cy="48" r="6" fill="#52525b"/>' +
+      '<rect x="44" y="27" width="12" height="8" rx="2" fill="#3f3f46"/>' +
+      '<rect x="30" y="51" width="40" height="10" rx="3" fill="#dc2626"/>' +
+      '<text x="50" y="59" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="7" font-weight="bold">DEADLINE</text>' +
+      '</svg>'
+    );
+
+    // 2. SLIKTIE TĒLI (Ja gribi savas bildes, nomaini img uz "grincs.jpg" vai "dedlains.jpg")
+    const SLIKTIE = [
+      { name: "Grinčs", img: GRINCH_SVG, emoji: "👹", bg: "#166534" },
+      { name: "Dedlains", img: BOMB_SVG, emoji: "💣", bg: "#7f1d1d" }
+    ];
+
+    // 3. TIEŠSAISTES REKORDU TABULA (Firebase Realtime DB URL - vari ielikt savu)
+    // Kamēr nav norādīts savs URL, automātiski darbojas lokālā rezerves tabula (localStorage).
+    const FIREBASE_URL = "https://rukumedibas-e301d-default-rtdb.firebaseio.com/";
+    const LOCAL_KEY = "valmiera_ruku_medibas_top10_v1";
+
+    const HAT_SVG = `
+      <svg class="santa-hat" viewBox="0 0 64 42" xmlns="http://www.w3.org/2000/svg">
+        <path d="M8 32 C14 8, 36 2, 54 18 L48 32 Z" fill="#dc2626"/>
+        <circle cx="55" cy="18" r="6" fill="#f8fafc"/>
+        <rect x="5" y="29" width="48" height="10" rx="5" fill="#f8fafc"/>
+      </svg>`;
+    const POP_HAT_SVG = HAT_SVG.replace('class="santa-hat"', 'class="pop-hat"');
+
+    // Audio
+    let audioCtx = null;
+    let soundEnabled = true;
+
+    function unlockAudio() {
+      try {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+      } catch (e) {}
+    }
+
+    function playTone(freq, dur, type = "sine", vol = 0.08, delay = 0) {
+      if (!soundEnabled || !audioCtx) return;
+      try {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime + delay);
+        osc.stop(audioCtx.currentTime + delay + dur);
+      } catch (e) {}
+    }
+
+    function playGoodSound() {
+      playTone(660, 0.1, "triangle", 0.1, 0);
+      playTone(880, 0.14, "triangle", 0.1, 0.06);
+    }
+
+    function playBadSound() {
+      playTone(220, 0.18, "sawtooth", 0.09, 0);
+      playTone(150, 0.25, "sawtooth", 0.09, 0.08);
+    }
+
+    function playFanfare() {
+      [523, 659, 784, 1046].forEach((f, i) => playTone(f, 0.22, "triangle", 0.09, i * 0.09));
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById("soundBtn").textContent = soundEnabled ? "🔊" : "🔇";
+      unlockAudio();
+    }
+
+    // Screen Navigation
+    function showScreen(id) {
+      document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function goHome() {
+      stopGame();
+      showScreen("startScreen");
+    }
+
+    // Render Avatar Helper (image with automatic emoji fallback)
+    function createAvatarHTML(item, isGood, forPopup = false) {
+      const cls = forPopup ? "pop-avatar-inner" : "avatar-inner";
+      const safeName = item.name.replace(/"/g, "&quot;");
+      return `
+        <div class="${cls}" style="background:${item.bg || '#334155'}">
+          <img src="${item.img}" alt="${safeName}" onerror="this.remove(); this.parentElement.textContent='${item.emoji}';" />
+        </div>
+        ${isGood ? (forPopup ? POP_HAT_SVG : HAT_SVG) : ""}
+      `;
+    }
+
+    function renderPreviews() {
+      const goodEl = document.getElementById("goodPreview");
+      goodEl.innerHTML = KOLEGI.map(k => `
+        <div class="preview-card">
+          <div class="avatar-wrap">${createAvatarHTML(k, true, false)}</div>
+          <div class="preview-name">${k.name}</div>
+        </div>
+      `).join("");
+
+      const badEl = document.getElementById("badPreview");
+      badEl.innerHTML = SLIKTIE.map(s => `
+        <div class="bad-card">
+          <div class="avatar-wrap" style="border-color:#f87171;">${createAvatarHTML(s, false, false)}</div>
+          <div class="preview-name">${s.name}</div>
+        </div>
+      `).join("");
+    }
+
+    // Game State
+    const GAME_SECONDS = 30;
+    let timeLeft = GAME_SECONDS;
+    let score = 0;
+    let combo = 0;
+    let bestCombo = 0;
+    let caughtCount = 0;
+    let activeHole = -1;
+    let activeItem = null;
+    let activeIsBad = false;
+    let activeHit = false;
+    let timerInt = null;
+    let popTimeout = null;
+    let running = false;
+
+    function buildGrid() {
+      const grid = document.getElementById("grid");
+      grid.innerHTML = "";
+      for (let i = 0; i < 9; i++) {
+        const hole = document.createElement("div");
+        hole.className = "hole";
+        hole.dataset.index = i;
+        hole.innerHTML = `<div class="pop-item"></div><div class="box-front"></div>`;
+        hole.addEventListener("pointerdown", () => hitHole(i, hole));
+        grid.appendChild(hole);
+      }
+    }
+
+    function updateHUD() {
+      document.getElementById("timeVal").textContent = timeLeft;
+      document.getElementById("scoreVal").textContent = score;
+      document.getElementById("comboVal").textContent = combo >= 3 ? `${combo}🔥` : combo;
+    }
+
+    function spawnFloat(hole, text, color) {
+      const el = document.createElement("div");
+      el.className = "float-text";
+      el.textContent = text;
+      el.style.color = color;
+      hole.appendChild(el);
+      setTimeout(() => el.remove(), 650);
+    }
+
+    function hitHole(idx, hole) {
+      if (!running || idx !== activeHole || activeHit || !hole.classList.contains("up")) return;
+      activeHit = true;
+      hole.classList.remove("up");
+
+      if (activeIsBad) {
+        score = Math.max(0, score - 15);
+        combo = 0;
+        playBadSound();
+        spawnFloat(hole, "-15", "#f87171");
+      } else {
+        combo++;
+        if (combo > bestCombo) bestCombo = combo;
+        caughtCount++;
+        const bonus = combo >= 5 ? 5 : 0;
+        const pts = 10 + bonus;
+        score += pts;
+        playGoodSound();
+        spawnFloat(hole, `+${pts}`, "#fde047");
+      }
+      updateHUD();
+    }
+
+    function nextPop() {
+      if (!running) return;
+      const holes = document.querySelectorAll(".hole");
+      holes.forEach(h => h.classList.remove("up"));
+
+      let nextIdx;
+      do {
+        nextIdx = Math.floor(Math.random() * 9);
+      } while (nextIdx === activeHole);
+
+      activeHole = nextIdx;
+      activeHit = false;
+      activeIsBad = Math.random() < 0.25;
+      activeItem = activeIsBad
+        ? SLIKTIE[Math.floor(Math.random() * SLIKTIE.length)]
+        : KOLEGI[Math.floor(Math.random() * KOLEGI.length)];
+
+      const hole = holes[activeHole];
+      const pop = hole.querySelector(".pop-item");
+      pop.innerHTML = `<div class="pop-avatar ${activeIsBad ? 'bad' : ''}">${createAvatarHTML(activeItem, !activeIsBad, true)}</div>`;
+
+      requestAnimationFrame(() => hole.classList.add("up"));
+
+      const speedFactor = Math.max(0.65, timeLeft / GAME_SECONDS);
+      const stayMs = Math.round((680 + Math.random() * 380) * speedFactor);
+
+      popTimeout = setTimeout(() => {
+        hole.classList.remove("up");
+        popTimeout = setTimeout(nextPop, 180 + Math.random() * 140);
+      }, stayMs);
+    }
+
+    function startGame() {
+      unlockAudio();
+      stopGame();
+      timeLeft = GAME_SECONDS;
+      score = 0;
+      combo = 0;
+      bestCombo = 0;
+      caughtCount = 0;
+      activeHole = -1;
+      running = true;
+
+      updateHUD();
+      buildGrid();
+      showScreen("gameScreen");
+
+      document.getElementById("saveBtn").disabled = false;
+      document.getElementById("saveBtn").textContent = "💾 Saglabāt rekordu";
+
+      nextPop();
+      timerInt = setInterval(() => {
+        timeLeft--;
+        updateHUD();
+        if (timeLeft <= 0) finishGame();
+      }, 1000);
+    }
+
+    function stopGame() {
+      running = false;
+      clearInterval(timerInt);
+      clearTimeout(popTimeout);
+      timerInt = null;
+      popTimeout = null;
+    }
+
+    function getRankTitle(s) {
+      if (s >= 260) return "🎅 Valmieras Galvenais Ziemassvētku Vecītis!";
+      if (s >= 180) return "🌟 Attīstības Nodaļas Super-Rūķis!";
+      if (s >= 120) return "🎁 Zibenīgais Dāvanu Piegādātājs!";
+      if (s >= 60)  return "⛄ Centīgais Sniega Piku Meistars!";
+      return "🍪 Piparkūku Degustētājs";
+    }
+
+    function finishGame() {
+      stopGame();
+      document.getElementById("finalScore").textContent = score;
+      document.getElementById("rankTitle").textContent = getRankTitle(score);
+      document.getElementById("caughtCount").textContent = caughtCount;
+      document.getElementById("bestCombo").textContent = bestCombo;
+      showScreen("endScreen");
+      playFanfare();
+      launchConfetti();
+    }
+
+    // Leaderboard Logic (Online Firebase if configured, else reliable localStorage)
+    function loadLocalScores() {
+      try {
+        return JSON.parse(localStorage.getItem(LOCAL_KEY) || "[]");
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveLocalScore(entry) {
+      const list = loadLocalScores();
+      list.push(entry);
+      list.sort((a, b) => b.score - a.score);
+      localStorage.setItem(LOCAL_KEY, JSON.stringify(list.slice(0, 10)));
+    }
+
+    async function saveScore() {
+      const input = document.getElementById("playerName");
+      const name = (input.value || "").trim() || "Anonīms rūķis";
+      const btn = document.getElementById("saveBtn");
+      btn.disabled = true;
+      btn.textContent = "⏳ Saglabā...";
+
+      const entry = { name, score, date: new Date().toISOString() };
+      saveLocalScore(entry);
+
+      if (FIREBASE_URL) {
+        try {
+          await fetch(`${FIREBASE_URL.replace(/\/$/, "")}/scores.json`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(entry)
+          });
+        } catch (e) {}
+      }
+
+      btn.textContent = "✅ Saglabāts!";
+      setTimeout(showLeaderboard, 450);
+    }
+
+    async function showLeaderboard() {
+      showScreen("lbScreen");
+      const status = document.getElementById("lbStatus");
+      const listEl = document.getElementById("lbList");
+      listEl.innerHTML = "";
+      let scores = [];
+
+      if (FIREBASE_URL) {
+        status.textContent = "Ielādē tiešsaistes rezultātus...";
+        try {
+          const res = await fetch(`${FIREBASE_URL.replace(/\/$/, "")}/scores.json`);
+          const data = await res.json();
+          if (data) {
+            scores = Object.values(data).filter(x => x && typeof x.score === "number");
+            status.textContent = "🌐 Kopīgā tiešsaistes tabula (Top 10)";
+          } else {
+            status.textContent = "🌐 Tiešsaistes tabula vēl ir tukša";
+          }
+        } catch (e) {
+          scores = loadLocalScores();
+          status.textContent = "📱 Lokālā rezerves tabula (nav savienojuma)";
+        }
+      } else {
+        scores = loadLocalScores();
+        status.textContent = "📱 Saglabāts šajā ierīcē (Top 10)";
+      }
+
+      scores.sort((a, b) => b.score - a.score);
+      const top = scores.slice(0, 10);
+
+      if (!top.length) {
+        listEl.innerHTML = `<div style="text-align:center;color:#94a3b8;padding:18px;">Vēl nav neviena rekorda. Esi pirmais!</div>`;
+        return;
+      }
+
+      const medals = ["🥇", "🥈", "🥉"];
+      listEl.innerHTML = top.map((item, i) => `
+        <div class="lb-row ${i === 0 ? 'top1' : i === 1 ? 'top2' : i === 2 ? 'top3' : ''}">
+          <div class="lb-left">
+            <span>${medals[i] || (i + 1) + "."}</span>
+            <span>${String(item.name).replace(/</g, "&lt;")}</span>
+          </div>
+          <div class="lb-score">${item.score} p.</div>
+        </div>
+      `).join("");
+    }
+
+    // Snow effect
+    const snowCanvas = document.getElementById("snow");
+    const sCtx = snowCanvas.getContext("2d");
+    let flakes = [];
+    function resizeCanvases() {
+      snowCanvas.width = window.innerWidth;
+      snowCanvas.height = window.innerHeight;
+      const cc = document.getElementById("confetti");
+      cc.width = window.innerWidth;
+      cc.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resizeCanvases);
+    resizeCanvases();
+    for (let i = 0; i < 48; i++) {
+      flakes.push({
+        x: Math.random() * snowCanvas.width,
+        y: Math.random() * snowCanvas.height,
+        r: 1.5 + Math.random() * 2.5,
+        s: 0.4 + Math.random() * 1.1
+      });
+    }
+    function drawSnow() {
+      sCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+      sCtx.fillStyle = "rgba(255,255,255,0.65)";
+      flakes.forEach(f => {
+        sCtx.beginPath();
+        sCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        sCtx.fill();
+        f.y += f.s;
+        f.x += Math.sin(f.y * 0.015) * 0.3;
+        if (f.y > snowCanvas.height + 5) {
+          f.y = -5;
+          f.x = Math.random() * snowCanvas.width;
+        }
+      });
+      requestAnimationFrame(drawSnow);
+    }
+    drawSnow();
+
+    // Confetti
+    function launchConfetti() {
+      const c = document.getElementById("confetti");
+      const ctx = c.getContext("2d");
+      const colors = ["#fbbf24", "#ef4444", "#22c55e", "#38bdf8", "#ffffff"];
+      const parts = Array.from({ length: 85 }, () => ({
+        x: c.width / 2,
+        y: c.height * 0.3,
+        vx: (Math.random() - 0.5) * 11,
+        vy: -5 - Math.random() * 8,
+        size: 5 + Math.random() * 5,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        life: 90 + Math.random() * 40
+      }));
+      function step() {
+        ctx.clearRect(0, 0, c.width, c.height);
+        let alive = false;
+        parts.forEach(p => {
+          if (p.life <= 0) return;
+          alive = true;
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.24;
+          p.life--;
+          ctx.fillStyle = p.color;
+          ctx.fillRect(p.x, p.y, p.size, p.size);
+        });
+        if (alive) requestAnimationFrame(step);
+        else ctx.clearRect(0, 0, c.width, c.height);
+      }
+      step();
+    }
+
+    renderPreviews();
+  </script>
+</body>
+</html>
