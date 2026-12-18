@@ -633,14 +633,14 @@
     // 1. KOLĒĢU SARAKSTS (Šeit nomaini vārdus un pievieno savu bilžu nosaukumus)
     // =========================================================================
     const KOLEGI = [
-      { name: "Mārtiņš", img: "kolegis1.PNG", emoji: "👨‍💼", bg: "#2563eb" },
-      { name: "Nadīna", img: "kolegis2.PNG", emoji: "👩‍💼", bg: "#db2777" },
-      { name: "Ramona", img: "kolegis3.PNG", emoji: "🧑‍💻", bg: "#059669" },
-      { name: "Kristīne", img: "kolegis4.PNG", emoji: "👨‍🎓", bg: "#7c3aed" },
-      { name: "Anna", img: "kolegis5.PNG", emoji: "👩‍🔬", bg: "#0891b2" },
-      { name: "Zanda", img: "kolegis6.PNG", emoji: "👷", bg: "#ea580c" },
-      { name: "Zane", img: "kolegis7.PNG", emoji: "🧔", bg: "#ca8a04" },
-      { name: "Agnese", img: "kolegis8.PNG", emoji: "👱‍♀️", bg: "#e11d48" },
+      { name: "Kolēģis 1", img: "kolegis1.PNG", emoji: "👨‍💼", bg: "#2563eb" },
+      { name: "Kolēģis 2", img: "kolegis2.PNG", emoji: "👩‍💼", bg: "#db2777" },
+      { name: "Kolēģis 3", img: "kolegis3.PNG", emoji: "🧑‍💻", bg: "#059669" },
+      { name: "Kolēģis 4", img: "kolegis4.PNG", emoji: "👨‍🎓", bg: "#7c3aed" },
+      { name: "Kolēģis 5", img: "kolegis5.PNG", emoji: "👩‍🔬", bg: "#0891b2" },
+      { name: "Kolēģis 6", img: "kolegis6.PNG", emoji: "👷", bg: "#ea580c" },
+      { name: "Kolēģis 7", img: "kolegis7.PNG", emoji: "🧔", bg: "#ca8a04" },
+      { name: "Kolēģis 8", img: "kolegis8.PNG", emoji: "👱‍♀️", bg: "#e11d48" },
       { name: "Kolēģis 9", img: "kolegis9.PNG", emoji: "🧑‍🎄", bg: "#dc2626" }
     ];
 
@@ -677,7 +677,7 @@
 
     // 2. SLIKTIE TĒLI (Ja gribi savas bildes, nomaini img uz "grincs.jpg" vai "dedlains.jpg")
     const SLIKTIE = [
-      { name: "Grinčs", img: "GRINCH_SVG.PNG", emoji: "👹", bg: "#166534" },
+      { name: "Grinčs", img: GRINCH_SVG, emoji: "👹", bg: "#166534" },
       { name: "Dedlains", img: BOMB_SVG, emoji: "💣", bg: "#7f1d1d" }
     ];
 
@@ -764,7 +764,7 @@
       const safeName = item.name.replace(/"/g, "&quot;");
       return `
         <div class="${cls}" style="background:${item.bg || '#334155'}">
-          <img src="${item.img}" alt="${safeName}" onerror="this.remove(); this.parentElement.textContent='${item.emoji}';" />
+          <img src="${item.img}" alt="${safeName}" loading="eager" decoding="async" fetchpriority="high" onerror="this.remove(); this.parentElement.textContent='${item.emoji}';" />
         </div>
         ${isGood ? (forPopup ? POP_HAT_SVG : HAT_SVG) : ""}
       `;
@@ -1150,6 +1150,24 @@
       }
     }
 
+
+    // Preload & cache all images into browser memory for instant 0ms pop-ups
+    const imageCache = [];
+    function preloadImages() {
+      const allItems = [...KOLEGI, ...SLIKTIE];
+      allItems.forEach(item => {
+        if (!item.img || item.img.startsWith("data:")) return;
+        const img = new Image();
+        img.decoding = "async";
+        img.src = item.img;
+        if (img.decode) {
+          img.decode().catch(() => {});
+        }
+        imageCache.push(img);
+      });
+    }
+
+    preloadImages();
     renderPreviews();
     loadPlayCount();
   </script>
