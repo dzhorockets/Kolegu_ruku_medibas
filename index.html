@@ -504,6 +504,16 @@
     .lb-row.top3 { background: rgba(217, 119, 6, 0.16); border-color: rgba(217, 119, 6, 0.4); }
     .lb-left { display: flex; align-items: center; gap: 8px; font-weight: 700; }
     .lb-score { font-weight: 900; color: var(--gold); }
+    .play-counter {
+      text-align: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .play-counter span {
+      color: var(--gold);
+    }
   </style>
 </head>
 <body>
@@ -514,9 +524,9 @@
     <!-- START SCREEN -->
     <section id="startScreen" class="screen active">
       <div class="card" style="text-align:center; padding: 14px 16px;">
-        <div class="org-pill">Valmieras novada pašvaldība · Teritorija Pilsēta un Plānošana</div>
+        <div class="org-pill">Valmieras novada pašvaldība · Attīstības nodaļa</div>
         <h1>🎄 Biroja Rūķu Medības</h1>
-        <p class="subtitle">Ķer kolēģus 30 sekundēs un izvairies no Grinča!</p>
+        <p class="subtitle">Ķer kolēģus 30 sekundēs un izvairies no svētku sabojātājiem!</p>
       </div>
 
       <div class="card" style="padding: 12px;">
@@ -537,13 +547,14 @@
 
       <button class="btn btn-primary" onclick="startGame()">🎄 Sākt spēli</button>
       <button class="btn btn-secondary" onclick="showLeaderboard()">🏆 Rekordu tabula</button>
+      <div class="play-counter" id="playCounter">🎮 Kopā izspēlēts: <span>...</span></div>
     </section>
 
     <!-- GAME SCREEN -->
     <section id="gameScreen" class="screen">
       <div class="top-bar">
         <div class="title-mini">
-          <h2>🎄 L2 Rūķu Medības</h2>
+          <h2>🎄 Biroja Rūķu Medības</h2>
           <p>Ziemassvētku ballītes mini-spēle</p>
         </div>
         <div class="icon-btns">
@@ -569,13 +580,13 @@
 
       <div class="grid" id="grid"></div>
 
-      <div class="badge">Valmieras novada pašvaldība · Attīstība, Pilsēta & Plānošana </div>
+      <div class="badge">Valmieras novada pašvaldība · Attīstības nodaļa</div>
     </section>
 
     <!-- END SCREEN -->
     <section id="endScreen" class="screen">
       <div class="card" style="text-align:center;">
-        <div class="org-pill">Valmieras novada pašvaldība · Bērtiņš galvenais 👀 </div>
+        <div class="org-pill">Valmieras novada pašvaldība · Attīstības nodaļa</div>
         <h1 style="margin-top:10px;">Spēle beigusies! 🎉</h1>
         <div class="final-score" id="finalScore">0</div>
         <div class="rank-title" id="rankTitle">Svētku Rūķis</div>
@@ -607,6 +618,7 @@
           <div class="org-pill">Valmieras novada pašvaldība · Attīstības nodaļa</div>
           <h1 style="margin-top:8px;">🏆 Top 10 Rekordi</h1>
         </div>
+        <div class="play-counter" id="lbPlayCounter" style="margin-bottom:6px;">🎮 Kopā izspēlēts: <span>...</span></div>
         <div class="lb-status" id="lbStatus">Ielādē rezultātus...</div>
         <div class="lb-list" id="lbList"></div>
       </div>
@@ -621,8 +633,8 @@
     // 1. KOLĒĢU SARAKSTS (Šeit nomaini vārdus un pievieno savu bilžu nosaukumus)
     // =========================================================================
     const KOLEGI = [
-      { name: "Mārtiņš", img: "kolegis1.PNG", emoji: "👨‍💼", bg: "#2563eb" },
-      { name: "Nadīna", img: "kolegis2.PNG", emoji: "👩‍💼", bg: "#db2777" },
+      { name: "Kolēģis 1", img: "kolegis1.PNG", emoji: "👨‍💼", bg: "#2563eb" },
+      { name: "Kolēģis 2", img: "kolegis2.PNG", emoji: "👩‍💼", bg: "#db2777" },
       { name: "Kolēģis 3", img: "kolegis3.PNG", emoji: "🧑‍💻", bg: "#059669" },
       { name: "Kolēģis 4", img: "kolegis4.PNG", emoji: "👨‍🎓", bg: "#7c3aed" },
       { name: "Kolēģis 5", img: "kolegis5.PNG", emoji: "👩‍🔬", bg: "#0891b2" },
@@ -665,7 +677,7 @@
 
     // 2. SLIKTIE TĒLI (Ja gribi savas bildes, nomaini img uz "grincs.jpg" vai "dedlains.jpg")
     const SLIKTIE = [
-      { name: "Grinčs", img: "GRINCH_SVG.PNG", emoji: "👹", bg: "#166534" },
+      { name: "Grinčs", img: GRINCH_SVG, emoji: "👹", bg: "#166534" },
       { name: "Dedlains", img: BOMB_SVG, emoji: "💣", bg: "#7f1d1d" }
     ];
 
@@ -885,6 +897,7 @@
       activeHole = -1;
       running = true;
 
+      incrementPlayCount();
       updateHUD();
       buildGrid();
       showScreen("gameScreen");
@@ -969,6 +982,7 @@
 
     async function showLeaderboard() {
       showScreen("lbScreen");
+      loadPlayCount();
       const status = document.getElementById("lbStatus");
       const listEl = document.getElementById("lbList");
       listEl.innerHTML = "";
@@ -1086,7 +1100,58 @@
       step();
     }
 
+
+    // Play Counter Logic (Firebase /plays.json + localStorage fallback)
+    const PLAYS_LOCAL_KEY = "valmiera_ruku_medibas_plays_v1";
+
+    function updatePlayCounterUI(count) {
+      const txt = typeof count === "number" ? `${count} reizes` : "0 reizes";
+      const el1 = document.getElementById("playCounter");
+      const el2 = document.getElementById("lbPlayCounter");
+      if (el1) el1.innerHTML = `🎮 Kopā izspēlēts: <span>${txt}</span>`;
+      if (el2) el2.innerHTML = `🎮 Kopā izspēlēts: <span>${txt}</span>`;
+    }
+
+    async function loadPlayCount() {
+      const localCount = parseInt(localStorage.getItem(PLAYS_LOCAL_KEY) || "0", 10) || 0;
+      updatePlayCounterUI(localCount);
+      if (FIREBASE_URL) {
+        try {
+          const res = await fetch(`${FIREBASE_URL.replace(/\/$/, "")}/plays.json`);
+          const data = await res.json();
+          const remoteCount = typeof data === "number" ? data : 0;
+          const display = Math.max(remoteCount, localCount);
+          localStorage.setItem(PLAYS_LOCAL_KEY, String(display));
+          updatePlayCounterUI(display);
+        } catch (e) {}
+      }
+    }
+
+    async function incrementPlayCount() {
+      let current = parseInt(localStorage.getItem(PLAYS_LOCAL_KEY) || "0", 10) || 0;
+      current += 1;
+      localStorage.setItem(PLAYS_LOCAL_KEY, String(current));
+      updatePlayCounterUI(current);
+
+      if (FIREBASE_URL) {
+        try {
+          const base = FIREBASE_URL.replace(/\/$/, "");
+          const res = await fetch(`${base}/plays.json`);
+          const data = await res.json();
+          const nextRemote = (typeof data === "number" ? data : 0) + 1;
+          await fetch(`${base}/plays.json`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(nextRemote)
+          });
+          localStorage.setItem(PLAYS_LOCAL_KEY, String(nextRemote));
+          updatePlayCounterUI(nextRemote);
+        } catch (e) {}
+      }
+    }
+
     renderPreviews();
+    loadPlayCount();
   </script>
 </body>
 </html>
